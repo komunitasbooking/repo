@@ -117,53 +117,20 @@ function buatOrnamenSudut(gaya, icon) {
   document.head.appendChild(style);
 })();
 
-// =================== Push Notification ===================
-async function aktifkanNotifikasi() {
-  const namaUser = prompt("Masukkan nama kamu (sesuai data booking):");
-  if (!namaUser) return;
+async function aturPush(nama, aktif) {
+  if (await Notification.requestPermission() !== "granted") throw new Error("Izin notifikasi ditolak");
+  await navigator.serviceWorker.register("firebase-messaging-sw.js");
+  const reg = await navigator.serviceWorker.ready;
+  const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
 
-  try {
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      document.getElementById("statusNotif").innerText = "Izin notifikasi ditolak.";
-      return;
-    }
-
-    const registration = await navigator.serviceWorker.register("firebase-messaging-sw.js");
-    const token = await messaging.getToken({
-      vapidKey: VAPID_KEY,
-      serviceWorkerRegistration: registration
-    });
-
-    if (!token) {
-      document.getElementById("statusNotif").innerText = "Gagal mendapatkan token push.";
-      return;
-    }
-
-    const res = await fetch(GAS_API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "simpanFcmToken", args: [namaUser, token] })
-    });
-    const hasil = await res.json();
-    if (hasil !== "updated" && hasil !== "inserted") {
-      throw new Error("Token gagal disimpan: " + JSON.stringify(hasil));
-    }
-
-    localStorage.setItem("namaUser", namaUser);
-    document.getElementById("statusNotif").innerText = `Notifikasi aktif untuk "${namaUser}" ✅`;
-  } catch (err) {
-    console.error("Gagal setup push:", err);
-    document.getElementById("statusNotif").innerText = "Gagal mengaktifkan notifikasi.";
-  }
+  const res = await fetch(GAS_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: aktif ? "simpanFcmToken" : "hapusFcmToken", args: [nama, token] })
+  });
+  const hasil = await res.json();
+  if (hasil.__error) throw new Error(hasil.__error);
 }
-
-window.addEventListener("load", () => {
-  const namaTersimpan = localStorage.getItem("namaUser");
-  if (namaTersimpan) {
-    document.getElementById("statusNotif").innerText = `Notifikasi aktif untuk "${namaTersimpan}" ✅`;
-  }
-});
 
 // =================== Ambil & tampilkan data ===================
 async function muatBookingData() {
@@ -202,6 +169,7 @@ function toggleSuara(nama, tombol) {
     tombol.title = "Suara aktif";
   }
   localStorage.setItem("suaraAktif", JSON.stringify(suaraAktif));
+  aturPush(nama, !!suaraAktif[nama]).catch(err => alert("Notifikasi gagal: " + err.message));
 }
 
 function checkAlarmTiapDetik() {
