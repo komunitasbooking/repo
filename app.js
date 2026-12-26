@@ -140,11 +140,15 @@ async function aktifkanNotifikasi() {
       return;
     }
 
-    await fetch(GAS_API_URL, {
+    const res = await fetch(GAS_API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "simpanFcmToken", nama: namaUser, token: token })
+      body: JSON.stringify({ action: "simpanFcmToken", args: [namaUser, token] })
     });
+    const hasil = await res.json();
+    if (hasil !== "updated" && hasil !== "inserted") {
+      throw new Error("Token gagal disimpan: " + JSON.stringify(hasil));
+    }
 
     localStorage.setItem("namaUser", namaUser);
     document.getElementById("statusNotif").innerText = `Notifikasi aktif untuk "${namaUser}" ✅`;
