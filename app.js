@@ -169,7 +169,37 @@ function toggleSuara(nama, tombol) {
     tombol.title = "Suara aktif";
   }
   localStorage.setItem("suaraAktif", JSON.stringify(suaraAktif));
-  aturPush(nama, !!suaraAktif[nama]).catch(err => alert("Notifikasi gagal: " + err.message));
+const notifAktif = JSON.parse(localStorage.getItem("notifAktif") || "{}");
+
+async function aturPush(nama, aktif) {
+  if (await Notification.requestPermission() !== "granted") throw new Error("Izin notifikasi ditolak");
+  await navigator.serviceWorker.register("firebase-messaging-sw.js");
+  const reg = await navigator.serviceWorker.ready;
+  const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+
+  const res = await fetch(GAS_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: aktif ? "daftarPush" : "hapusFcmToken", args: [nama, token] })
+  });
+  const hasil = await res.json();
+  if (hasil.__error) throw new Error(hasil.__error);
+}
+
+async function toggleNotif(nama, tombol) {
+  const aktif = !notifAktif[nama];
+  tombol.disabled = true;
+  tombol.textContent = "⏳";
+  try {
+    await aturPush(nama, aktif);
+    if (aktif) notifAktif[nama] = true; else delete notifAktif[nama];
+    localStorage.setItem("notifAktif", JSON.stringify(notifAktif));
+  } catch (err) {
+    alert("Notifikasi gagal: " + err.message);
+  }
+  tombol.disabled = false;
+  tombol.textContent = notifAktif[nama] ? "📲" : "📴";
+}
 }
 
 function checkAlarmTiapDetik() {
@@ -299,6 +329,9 @@ function showBookingList(data) {
           <span>${row.nama}</span>${borderBadge}
         </div>
           <div style="display:flex;align-items:center;gap:8px;">
+            <button class="btnNotif" title="Notifikasi HP" style="background:none; border:none; cursor:pointer; font-size:20px;">
+              ${notifAktif[row.nama] ? "📲" : "📴"}
+            </button>
             <button class="btnSuara" data-nama="${row.nama}" title="${suaraAktif[row.nama] ? 'Suara aktif' : 'Aktifkan suara'}" style="background:none; border:none; cursor:pointer; font-size:20px;">
               ${suaraAktif[row.nama] ? "🔔" : "🔇"}
             </button>
@@ -319,8 +352,8 @@ function showBookingList(data) {
       `;
 
       tbody.appendChild(card);
-      card.querySelector(".btnSuara").onclick = function () {
-        toggleSuara(row.nama, this);
+      card.querySelector(".btnNotif").onclick = function () {
+        toggleNotif(row.nama, this);
       };
     });
   }
