@@ -17,6 +17,7 @@ firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
 const suaraAktif = JSON.parse(localStorage.getItem("suaraAktif") || "{}");
+const notifAktif = JSON.parse(localStorage.getItem("notifAktif") || "{}"); // tambahkan ini
 let dataBookingTerakhir = [];
 const alarmSudahBunyi = {};
 
@@ -171,19 +172,20 @@ function toggleSuara(nama, tombol) {
   localStorage.setItem("suaraAktif", JSON.stringify(suaraAktif));
 const notifAktif = JSON.parse(localStorage.getItem("notifAktif") || "{}");
 
-async function aturPush(nama, aktif) {
-  if (await Notification.requestPermission() !== "granted") throw new Error("Izin notifikasi ditolak");
-  await navigator.serviceWorker.register("firebase-messaging-sw.js");
-  const reg = await navigator.serviceWorker.ready;
-  const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
-
-  const res = await fetch(GAS_API_URL, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action: aktif ? "daftarPush" : "hapusFcmToken", args: [nama, token] })
-  });
-  const hasil = await res.json();
-  if (hasil.__error) throw new Error(hasil.__error);
+  async function aturPush(nama, aktif) {
+    if (await Notification.requestPermission() !== "granted") throw new Error("Izin notifikasi ditolak");
+    await navigator.serviceWorker.register("firebase-messaging-sw.js");
+    const reg = await navigator.serviceWorker.ready;
+    const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+  
+    const res = await fetch(GAS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: aktif ? "daftarPush" : "hapusFcmToken", args: [nama, token] })
+    });
+    const hasil = await res.json();
+    if (hasil.__error) throw new Error(hasil.__error);
+  }
 }
 
 async function toggleNotif(nama, tombol) {
@@ -199,7 +201,6 @@ async function toggleNotif(nama, tombol) {
   }
   tombol.disabled = false;
   tombol.textContent = notifAktif[nama] ? "📲" : "📴";
-}
 }
 
 function checkAlarmTiapDetik() {
