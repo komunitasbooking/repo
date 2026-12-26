@@ -127,7 +127,7 @@ async function aturPush(nama, aktif) {
   const res = await fetch(GAS_API_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action: aktif ? "simpanFcmToken" : "hapusFcmToken", args: [nama, token] })
+    body: JSON.stringify({ action: aktif ? "daftarPush" : "hapusFcmToken", args: [nama, token] })
   });
   const hasil = await res.json();
   if (hasil.__error) throw new Error(hasil.__error);
@@ -170,22 +170,6 @@ function toggleSuara(nama, tombol) {
     tombol.title = "Suara aktif";
   }
   localStorage.setItem("suaraAktif", JSON.stringify(suaraAktif));
-const notifAktif = JSON.parse(localStorage.getItem("notifAktif") || "{}");
-
-  async function aturPush(nama, aktif) {
-    if (await Notification.requestPermission() !== "granted") throw new Error("Izin notifikasi ditolak");
-    await navigator.serviceWorker.register("firebase-messaging-sw.js");
-    const reg = await navigator.serviceWorker.ready;
-    const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
-  
-    const res = await fetch(GAS_API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: aktif ? "daftarPush" : "hapusFcmToken", args: [nama, token] })
-    });
-    const hasil = await res.json();
-    if (hasil.__error) throw new Error(hasil.__error);
-  }
 }
 
 async function toggleNotif(nama, tombol) {
@@ -235,12 +219,10 @@ function checkAlarmTiapDetik() {
 }
 setInterval(checkAlarmTiapDetik, 1000);
 
-messaging.onMessage((payload) => {
-  const title = (payload.notification && payload.notification.title) || "Notifikasi";
-  const body = (payload.notification && payload.notification.body) || "";
-  if (Notification.permission === "granted") {
-    new Notification(title, { body });
-  }
+messaging.onMessage(async (payload) => {
+  const n = payload.notification || {};
+  const reg = await navigator.serviceWorker.getRegistration("firebase-messaging-sw.js");
+  if (reg) reg.showNotification(n.title || "Notifikasi", { body: n.body || "" });
 });
 
 function showBookingList(data) {
@@ -355,6 +337,9 @@ function showBookingList(data) {
       tbody.appendChild(card);
       card.querySelector(".btnNotif").onclick = function () {
         toggleNotif(row.nama, this);
+      };
+      card.querySelector(".btnSuara").onclick = function () {
+        toggleSuara(row.nama, this);
       };
     });
   }
