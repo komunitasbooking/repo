@@ -234,12 +234,9 @@ function checkAlarmTiapDetik() {
 setInterval(checkAlarmTiapDetik, 1000);
 
 messaging.onMessage(async (payload) => {
-  const n = payload.notification || {};
+  const d = payload.data || {};
   const reg = await navigator.serviceWorker.getRegistration("firebase-messaging-sw.js");
-  if (reg) reg.showNotification(n.title || "Notifikasi", {
-    body: n.body || "",
-    tag: payload.messageId   // pesan yang sama hanya tampil sekali
-  });
+  if (reg) reg.showNotification(d.title || "Notifikasi", { body: d.body || "", tag: d.tag });
 });
 
 function showBookingList(data) {
