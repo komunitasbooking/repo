@@ -236,7 +236,10 @@ setInterval(checkAlarmTiapDetik, 1000);
 messaging.onMessage(async (payload) => {
   const n = payload.notification || {};
   const reg = await navigator.serviceWorker.getRegistration("firebase-messaging-sw.js");
-  if (reg) reg.showNotification(n.title || "Notifikasi", { body: n.body || "" });
+  if (reg) reg.showNotification(n.title || "Notifikasi", {
+    body: n.body || "",
+    tag: payload.messageId   // pesan yang sama hanya tampil sekali
+  });
 });
 
 function showBookingList(data) {
