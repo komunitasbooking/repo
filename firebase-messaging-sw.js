@@ -14,3 +14,13 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
+
+messaging.onBackgroundMessage((payload) => {
+  const d = payload.data || {};
+  return self.registration.showNotification(d.title || "Notifikasi", { body: d.body || "", tag: d.tag });
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(clients.openWindow("https://komunitasbooking.github.io/repo/"));
+});
