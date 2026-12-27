@@ -14,14 +14,3 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
-
-// Ini yang jalan saat push masuk dan tab/app TIDAK aktif (background/closed)
-messaging.onBackgroundMessage((payload) => {
-  const title = (payload.notification && payload.notification.title) || "Notifikasi Booking";
-  const options = {
-    body: (payload.notification && payload.notification.body) || "",
-    vibrate: [200, 100, 200]
-  };
-
-  self.registration.showNotification(title, options);
-});
