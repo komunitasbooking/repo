@@ -362,3 +362,19 @@ function showBookingList(data) {
 // Muat data pertama kali, lalu refresh tiap 30 detik
 muatBookingData();
 setInterval(muatBookingData, 30000);
+
+async function matikanNotif() {
+  const nama = (prompt("Nama yang notifikasinya dimatikan di HP ini:") || "").trim();
+  if (!nama) return;
+  try {
+    await aturPush(nama, false);
+    Object.keys(notifAktif)
+      .filter(n => n.toLowerCase() === nama.toLowerCase())
+      .forEach(n => delete notifAktif[n]);
+    localStorage.setItem("notifAktif", JSON.stringify(notifAktif));
+    muatBookingData();
+    alert("Notifikasi " + nama + " dimatikan di HP ini");
+  } catch (err) {
+    alert("Gagal: " + err.message);
+  }
+}
