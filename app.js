@@ -195,6 +195,7 @@ async function aktifkanNotifTransfer() {
     notifAktif[nama] = true;
     localStorage.setItem("notifAktif", JSON.stringify(notifAktif));
     muatBookingData();
+    alert("✅ Terdaftar: " + nama);
   } catch (err) {
     alert("Notifikasi gagal: " + err.message);
   }
