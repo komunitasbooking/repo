@@ -187,6 +187,19 @@ async function toggleNotif(nama, tombol) {
   tombol.textContent = notifAktif[nama] ? "📲" : "📴";
 }
 
+async function aktifkanNotifTransfer() {
+  const nama = (prompt("Nama kamu (sesuai data saldo):") || "").trim();
+  if (!nama) return;
+  try {
+    await aturPush(nama, true);
+    notifAktif[nama] = true;
+    localStorage.setItem("notifAktif", JSON.stringify(notifAktif));
+    muatBookingData();
+  } catch (err) {
+    alert("Notifikasi gagal: " + err.message);
+  }
+}
+
 function checkAlarmTiapDetik() {
   const now = new Date();
 
